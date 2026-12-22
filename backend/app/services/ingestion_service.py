@@ -268,9 +268,24 @@ class YouTubeIngestor(_BaseIngestor):
                 continue
             url = f"https://www.youtube.com/watch?v={vid}"
             subjects, topics = self.tax.tag(" ".join([v["title"], v["description"] or "", " ".join(t for _, t in mem)]))
-            rec = VideoRecord(video_id=vid, title=v["title"], url=url, description=v["description"], published_at=v["published"],
-                              playlist_ids=[p for p, _ in mem], playlist_titles=[t for _, t in mem], subjects=subjects, topics=topics,
-                              has_transcript=False, source="youtube_api", content_hash=chash, indexed_at=now_iso())
+            is_intro = any(w in v["title"].lower() for w in ("roadmap", "intro", "overview", "full course", "complete details", "preparation strategy"))
+            rec = VideoRecord(
+                video_id=vid,
+                title=v["title"],
+                url=url,
+                description=v["description"],
+                published_at=v["published"],
+                thumbnail_url=f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+                is_introductory=is_intro,
+                playlist_ids=[p for p, _ in mem],
+                playlist_titles=[t for _, t in mem],
+                subjects=subjects,
+                topics=topics,
+                has_transcript=False,
+                source="youtube_api",
+                content_hash=chash,
+                indexed_at=now_iso(),
+            )
             status = self.catalog.upsert_video(rec)
             meta = {"source_url": url, "video_id": vid, "title": rec.title, "content_type": "video",
                     "subjects": "|" + "|".join(subjects) + "|" if subjects else "", "topics": "|" + "|".join(topics) + "|" if topics else "",

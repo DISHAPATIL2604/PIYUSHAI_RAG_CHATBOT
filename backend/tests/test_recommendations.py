@@ -21,7 +21,8 @@ def test_ranking_picks_matching_subject_and_topic(sc):
     course, video = rec(sc, "Explain linear regression", subject="Machine Learning", topic="Linear Regression")
     assert course.id == "sample-course-gate-da-ml" and video.id == "SAMPLEvid01"
     assert course.matched_subject == "Machine Learning" and video.matched_topic == "Linear Regression"
-    assert "Matches" in course.reason and course.is_sample and 0.45 <= course.score <= 1.1
+    assert "Recommended for" in course.reason and "Linear Regression" in course.reason and "Machine Learning" in course.reason
+    assert course.is_sample and 0.45 <= course.score <= 1.1
     course, video = rec(sc, "How do I compute eigenvalues?", subject="Linear Algebra")
     assert course.id == "sample-course-gate-da-la" and video.id == "SAMPLEvid02"
 

@@ -18,6 +18,14 @@ def create_app(container: Container | None = None) -> FastAPI:
     register_handlers(app)
     for r in (health.router, chat.router, courses.router, ingestion.router):
         app.include_router(r)
+
+    @app.on_event("startup")
+    def on_startup():
+        if app.state.container is None:
+            app.state.container = Container.build(settings)
+        if hasattr(app.state.container.embedder, "warmup"):
+            app.state.container.embedder.warmup()
+
     return app
 
 

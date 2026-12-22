@@ -12,9 +12,10 @@ from app.services.generation_service import GenerationService, GroqLLMClient, LL
 from app.services.ingestion_service import WebsiteIngestor, YouTubeIngestor
 from app.services.recommendation_service import RecommendationService
 from app.services.retrieval_service import RetrievalService
-from app.services.session_service import InMemorySessionStore, SessionStore
+from app.services.session_service import InMemorySessionStore, SQLSessionStore, SessionStore
 from app.services.taxonomy import Taxonomy
 from app.services.vector_store import ChromaVectorStore, VectorStore
+from app.services.ocr_service import OCRService
 
 
 @dataclass
@@ -34,6 +35,7 @@ class Container:
     chat: ChatService
     website_ingestor: WebsiteIngestor
     youtube_ingestor: YouTubeIngestor
+    ocr: OCRService
 
     @classmethod
     def build(cls, settings: Settings, embedder: EmbeddingProvider | None = None, llm: LLMClient | None = None,
@@ -44,8 +46,8 @@ class Container:
         chunks = ChromaVectorStore(path, "chunks", model)
         courses = ChromaVectorStore(path, "courses", model)
         videos = ChromaVectorStore(path, "videos", model)
-        catalog = CatalogService(settings.catalog_path, courses, videos, embedder, settings.domains)
-        sessions = sessions or InMemorySessionStore(settings.session_max_messages, settings.session_max_sessions, settings.session_ttl_seconds)
+        catalog = CatalogService(settings.catalog_path, courses, videos, embedder, settings.domains, database_url=settings.effective_database_url)
+        sessions = sessions or SQLSessionStore(settings.effective_database_url, max_messages=settings.session_max_messages)
         if llm is None:
             if settings.llm_provider.lower() == "ollama":
                 llm = OllamaLLMClient(settings)
@@ -54,10 +56,21 @@ class Container:
         retrieval = RetrievalService(settings, embedder, chunks)
         recommender = RecommendationService(settings, embedder, catalog, tax, courses, videos)
         generation = GenerationService(settings, llm)
-        chat = ChatService(settings, tax, catalog, sessions, retrieval, generation, recommender)
+        ocr = OCRService(settings)
+        chat = ChatService(settings, tax, catalog, sessions, retrieval, generation, recommender, ocr=ocr)
         web = WebsiteIngestor(settings, embedder, chunks, catalog, tax, crawler=crawler)
         yt = YouTubeIngestor(settings, embedder, chunks, catalog, tax, client=youtube_client)
-        return cls(settings, tax, embedder, chunks, courses, videos, catalog, sessions, llm, retrieval, recommender, generation, chat, web, yt)
+        container = cls(settings, tax, embedder, chunks, courses, videos, catalog, sessions, llm, retrieval, recommender, generation, chat, web, yt, ocr)
+        # Bootstrap: sync JSON catalog → Chroma on every startup (idempotent; skips unchanged records)
+        import logging as _log
+        try:
+            _stats = catalog.bootstrap(allow_sample=settings.allow_sample_data)
+            if _stats["courses_indexed"] or _stats["videos_indexed"]:
+                _log.getLogger(__name__).info("Catalog bootstrap: %s", _stats)
+        except Exception as _e:
+            _log.getLogger(__name__).warning("Catalog bootstrap failed (recommendations may be empty): %s", _e)
+        return container
+
 
 
 _lock = threading.Lock()

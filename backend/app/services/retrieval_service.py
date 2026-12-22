@@ -27,6 +27,10 @@ class RetrievalService:
         self.s, self.embedder, self.store = settings, embedder, chunk_store
 
     def retrieve(self, query: str, course: str | None = None, subject: str | None = None) -> list[RetrievedChunk]:
+        chunks, _ = self.retrieve_with_vec(query, course, subject)
+        return chunks
+
+    def retrieve_with_vec(self, query: str, course: str | None = None, subject: str | None = None) -> tuple[list[RetrievedChunk], list[float]]:
         """Similarity = 1 - cosine distance (Chroma collections use cosine space).
         Course and subject act as soft metadata preferences: chunks tagged with the selected subject/course rank
         first, but untagged official pages (pricing, enrollment, about) are never excluded."""
@@ -52,4 +56,4 @@ class RetrievalService:
                                       [x for x in m.get("subjects", "").split("|") if x]))
             if len(out) >= s.retrieval_top_k:
                 break
-        return out
+        return out, vec

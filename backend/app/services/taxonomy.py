@@ -41,7 +41,14 @@ class Taxonomy:
         return next((s for s in self.subject_names() if s.lower() == name.strip().lower()), None)
 
     def canonical_course(self, name: str) -> str | None:
+        if not name or name.strip().lower() in ("all", "all courses", "any", "(any course)", "none", "not selected", "other"):
+            return None
         return next((c for c in self.courses if c.lower() == name.strip().lower()), None)
+
+    def merge_courses(self, extra: list[str]) -> None:
+        for c in extra:
+            if c and not any(existing.lower() == c.strip().lower() for existing in self.courses):
+                self.courses.append(c.strip())
 
     def canonical_topic(self, topic: str, subject: str | None = None) -> str | None:
         subjects = [subject] if subject else self.subject_names()

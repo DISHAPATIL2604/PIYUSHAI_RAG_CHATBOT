@@ -241,7 +241,10 @@ export async function fetchUserChats(uid) {
 /**
  * Creates or updates a chat metadata record in users/{uid}/chats/{chatId}
  */
-export async function createOrUpdateChat(uid, { chatId, title, selectedCourseId, selectedCourseName }) {
+export async function createOrUpdateChat(
+  uid,
+  { chatId, title, selectedCourseId, selectedCourseName, selectedSubject, selectedTopic, examination }
+) {
   if (!uid || !chatId) return;
   const now = new Date().toISOString();
   const chatData = {
@@ -249,6 +252,9 @@ export async function createOrUpdateChat(uid, { chatId, title, selectedCourseId,
     title: title || "New Conversation",
     selectedCourseId: selectedCourseId || null,
     selectedCourseName: selectedCourseName || null,
+    selectedSubject: selectedSubject || null,
+    selectedTopic: selectedTopic || null,
+    examination: examination || selectedCourseName || "GATE DA",
     updatedAt: now,
   };
 
@@ -320,6 +326,9 @@ export async function saveChatMessage(uid, chatId, message) {
     recommendedCourseName: message.recommended_course?.title || message.recommendedCourseName || null,
     recommendedCourseUrl: message.recommended_course?.url || message.recommendedCourseUrl || null,
     recommendedCourseReason: message.recommended_course?.reason || message.recommendedCourseReason || null,
+    selectedCourse: message.selectedCourse || null,
+    selectedSubject: message.selectedSubject || null,
+    selectedTopic: message.selectedTopic || null,
     sources: message.sources || [],
   };
 

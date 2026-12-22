@@ -230,3 +230,122 @@ def test_related_resource_and_course_recommendations(build):
     assert "title" in r["recommended_course"]
     assert "url" in r["recommended_course"]
 
+
+def test_greeting_mode_bypasses_llm(build):
+    llm = FakeLLM()
+    c = build(llm=llm)
+    client = TestClient(create_app(c))
+    r = client.post("/api/v1/chat", json={"message": "Hi"}).json()
+    assert r["answer_mode"] == "greeting"
+    assert "PiyushAI" in r["answer"]
+    # LLM complete should not have been called for greeting!
+    assert llm.last_messages is None
+
+    # Thanks greeting
+    r_thx = client.post("/api/v1/chat", json={"message": "thank you"}).json()
+    assert r_thx["answer_mode"] == "greeting"
+    assert "welcome" in r_thx["answer"].lower()
+
+
+def test_catalog_courses_in_chat_selection(build):
+    c = build(allow_sample_data=True)
+    c.catalog.load_sample(SAMPLE)
+    client = TestClient(create_app(c))
+
+    # "All Courses & Exams" or "Not selected" allowed without 422
+    r1 = client.post("/api/v1/chat", json={"message": "Explain matrices", "selected_course": "All Courses & Exams"}).json()
+    assert "answer" in r1
+
+    # Catalog course title accepted
+    r2 = client.post("/api/v1/chat", json={
+        "message": "Explain probability",
+        "selected_course": "[SAMPLE] GATE DA Machine Learning Course"
+    }).json()
+    assert "answer" in r2
+
+
+def test_search_courses_endpoint(client):
+    r = client.get("/api/v1/courses/search?q=linear").json()
+    assert "courses" in r
+    assert isinstance(r["courses"], list)
+
+
+def test_chat_stream_endpoint(build):
+    llm = FakeLLM(lambda m: json.dumps({"answer": "Streaming test answer", "follow_up_questions": []}))
+    c = build(llm=llm)
+    client = TestClient(create_app(c))
+    r = client.post("/api/v1/chat/stream", json={"message": "Explain linear regression"})
+    assert r.status_code == 200
+    assert "text/event-stream" in r.headers["content-type"]
+    body = r.text
+    assert "data: " in body
+    assert "token" in body
+    assert "meta" in body
+    assert "done" in body
+
+
+def test_ml_cost_function_not_classified_as_pricing(build):
+    c = build(llm=FakeLLM())
+    client = TestClient(create_app(c))
+    r = client.post("/api/v1/chat", json={"message": "Explain how cost function and mini-batch gradient descent work"}).json()
+    assert r["answer_mode"] == "general_knowledge"
+
+
+def test_ocr_image_upload_paths(build, monkeypatch):
+    import base64
+    from io import BytesIO
+    from PIL import Image
+
+    img = Image.new("RGB", (120, 60), color="white")
+    buf = BytesIO()
+    img.save(buf, format="PNG")
+    b64 = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode()
+
+    c = build(llm=FakeLLM())
+    client = TestClient(create_app(c))
+
+    # 1. Relevant academic text extracted -> goes through RAG/LLM and returns image_url
+    monkeypatch.setattr(c.ocr, "extract_text", lambda _b: "Find the eigenvalues of the given 2x2 matrix")
+    r_ok = client.post("/api/v1/chat", json={"message": "Solve this", "image_data": b64}).json()
+    assert r_ok["answer_mode"] == "general_knowledge"
+    assert r_ok["extracted_text"] == "Find the eigenvalues of the given 2x2 matrix"
+    assert r_ok["image_url"] and r_ok["image_url"].startswith("data:image/png;base64,")
+
+    # 2. Unreadable image -> rejected cleanly without crashing
+    monkeypatch.setattr(c.ocr, "extract_text", lambda _b: "")
+    r_unr = client.post("/api/v1/chat/stream", json={"message": "Help", "image_data": b64})
+    assert r_unr.status_code == 200
+    assert "image_unreadable" in r_unr.text
+
+    # 3. Non-educational image text -> rejected cleanly with image_irrelevant
+    monkeypatch.setattr(c.ocr, "extract_text", lambda _b: "Happy birthday party invitation at 7pm tonight")
+    r_irr = client.post("/api/v1/chat", json={"message": "Check image", "image_data": b64}).json()
+    assert r_irr["answer_mode"] == "image_irrelevant"
+
+
+def test_link_followup_and_stream_persistence(build):
+    c = build(allow_sample_data=True, llm=FakeLLM())
+    c.catalog.load_sample(SAMPLE)
+    client = TestClient(create_app(c))
+
+    r1 = client.post("/api/v1/chat/stream", json={
+        "session_id": "follow-up-sess",
+        "message": "Explain Linear Regression",
+        "selected_course": "GATE DA",
+        "selected_subject": "Machine Learning",
+        "selected_topic": "Linear Regression",
+    })
+    assert r1.status_code == 200
+    assert "sample-course-gate-da-ml" in r1.text
+
+    r2 = client.post("/api/v1/chat/stream", json={
+        "session_id": "follow-up-sess",
+        "message": "Where's the link?",
+    })
+    assert r2.status_code == 200
+    assert "https://example.invalid/sample/courses/gate-da-ml" in r2.text
+
+    hist = client.get("/api/v1/sessions/follow-up-sess/history").json()["messages"]
+    assert len(hist) == 4
+    assert hist[1]["recommendation_json"]["course"]["url"] == "https://example.invalid/sample/courses/gate-da-ml"
+

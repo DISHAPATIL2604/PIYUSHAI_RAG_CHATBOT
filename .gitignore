@@ -1,12 +1,47 @@
+# Environment files (never commit real secrets; keep .env.example)
 .env
+*.env
 *.env.local
+.env.*
+!.env.example
+!backend/.env.example
+!frontend/.env.example
+
+# Firebase Admin Service Account credentials
+*serviceAccount*.json
+*service-account*.json
+*firebase-adminsdk*.json
+*firebase*credentials*.json
+serviceAccountKey.json
+firebase-credentials.json
+backend/*.json
+
+# Local runtime data, vector store, databases, and uploaded user images
 data/chroma/
 data/catalog/
+data/temp_images/
+data/*.db
+*.db
+*.sqlite
+*.sqlite3
+
+# Python
 .venv/
 venv/
 __pycache__/
 *.pyc
+*.pyo
 .pytest_cache/
+
+# Node / Frontend
 node_modules/
 frontend/dist/
+frontend/.vite/
+
+# OS / IDE / Logs
 .DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log
+*.tmp

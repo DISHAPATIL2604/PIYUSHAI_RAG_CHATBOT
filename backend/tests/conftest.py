@@ -60,7 +60,8 @@ class FakeResponse:
 def make_settings(tmp_path, **kw) -> Settings:
     base = dict(_env_file=None, chroma_persist_directory=str(tmp_path / "chroma"), catalog_directory=str(tmp_path / "catalog"),
                 groq_api_key="test-groq-key", youtube_api_key="test-yt-key", admin_api_key="admin-secret",
-                llm_provider="groq", relevance_threshold=0.2, crawl_delay_seconds=0, crawl_seed_urls="https://piyushai.com/")
+                llm_provider="groq", relevance_threshold=0.2, crawl_delay_seconds=0, crawl_seed_urls="https://piyushai.com/",
+                firebase_auth_required=False, firebase_project_id="", firebase_service_account_path="")
     base.update(kw)
     return Settings(**base)
 

@@ -18,6 +18,9 @@ class EmbeddingProvider(ABC):
     def embed_one(self, text: str) -> list[float]:
         return self.embed([text])[0]
 
+    def warmup(self) -> None:
+        pass
+
 
 class SentenceTransformerEmbeddingProvider(EmbeddingProvider):
     """Loads the model lazily on first use. The first run downloads it from Hugging Face (~90 MB for MiniLM)."""
@@ -52,3 +55,10 @@ class SentenceTransformerEmbeddingProvider(EmbeddingProvider):
             return []
         model = self._load()
         return model.encode(list(texts), normalize_embeddings=True, show_progress_bar=False).tolist()
+
+    def warmup(self) -> None:
+        try:
+            self._load()
+            self.embed(["warmup"])
+        except Exception as e:
+            log.warning("Embedding warmup failed: %s", e)

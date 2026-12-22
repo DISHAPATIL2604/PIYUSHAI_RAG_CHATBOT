@@ -52,11 +52,14 @@
      "topics": [
        {"name": "Linear Regression", "aliases": ["linear regression", "least squares", "ordinary least squares"]},
        {"name": "Logistic Regression", "aliases": ["logistic regression"]},
-       {"name": "Decision Trees", "aliases": ["decision tree", "decision trees", "random forest"]},
+       {"name": "Decision Trees", "aliases": ["decision tree", "decision trees", "random forest", "gini index", "gini impurity", "entropy", "information gain", "tree pruning", "pruning in decision trees", "decision tree pruning", "tree complexity"]},
        {"name": "Support Vector Machines", "aliases": ["svm", "support vector machine", "support vector machines"]},
        {"name": "K-Nearest Neighbors", "aliases": ["knn", "k-nearest neighbors", "k nearest neighbors"]},
-       {"name": "Neural Networks", "aliases": ["neural network", "neural networks", "perceptron", "backpropagation"]},
+       {"name": "Neural Networks", "aliases": ["neural network", "neural networks", "perceptron", "backpropagation", "feedforward neural network", "cnn", "convolutional neural network", "convolutional neural networks", "deep learning", "rnn", "lstm", "transformer", "attention mechanism"]},
        {"name": "PCA", "aliases": ["pca", "principal component analysis"]},
+       {"name": "Linear Discriminant Analysis", "aliases": ["linear discriminant analysis", "fisher linear discriminant", "fisher's linear discriminant", "fisher discriminant", "lda", "between-class scatter", "within-class scatter", "scatter matrix", "scatter matrices"]},
+       {"name": "Naive Bayes", "aliases": ["naive bayes", "gaussian naive bayes"]},
+       {"name": "Regularization", "aliases": ["regularization", "ridge regression", "lasso regression", "l1 regularization", "l2 regularization"]},
        {"name": "Clustering", "aliases": ["clustering", "k-means", "kmeans", "hierarchical clustering"]},
        {"name": "Bias-Variance Tradeoff", "aliases": ["bias-variance", "bias variance", "overfitting", "underfitting"]}
      ]},

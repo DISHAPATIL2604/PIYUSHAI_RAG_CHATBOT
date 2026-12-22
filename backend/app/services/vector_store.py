@@ -83,8 +83,20 @@ class ChromaVectorStore(VectorStore):
         total = self.col.count()
         if total == 0:
             return []
-        res = self.col.query(query_embeddings=[embedding], n_results=min(n, total), where=where or None,
-                             include=["documents", "metadatas", "distances"])
+        try:
+            res = self.col.query(query_embeddings=[embedding], n_results=min(n, total), where=where or None,
+                                 include=["documents", "metadatas", "distances"])
+        except Exception as e:
+            if "hnsw" in str(e).lower() or "nothing found on disk" in str(e).lower():
+                import time
+                time.sleep(0.05)
+                try:
+                    res = self.col.query(query_embeddings=[embedding], n_results=min(n, total), where=where or None,
+                                         include=["documents", "metadatas", "distances"])
+                except Exception:
+                    return []
+            else:
+                raise
         return [
             VectorHit(i, d, m or {}, 1.0 - float(dist))
             for i, d, m, dist in zip(res["ids"][0], res["documents"][0], res["metadatas"][0], res["distances"][0])
